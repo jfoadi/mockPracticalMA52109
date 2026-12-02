@@ -28,7 +28,23 @@ class TestPreprocessing(unittest.TestCase):
             np.array([[1.5, 10.0], [2.5, 20.0]]),
         )
 
-    # Unscaled columns with different ranges can dominate distances and distort clusters.
+    # Selection should preserve the order of requested columns.
+    def test_select_features_preserves_requested_column_order(self):
+        data = pd.DataFrame({
+            "first": [1.0, 2.0],
+            "second": [10.0, 20.0],
+            "third": [100.0, 200.0],
+        })
+
+        selected = select_features(data, ["third", "first"])
+
+        self.assertEqual(list(selected.columns), ["third", "first"])
+        np.testing.assert_array_equal(
+            selected.to_numpy(),
+            np.array([[100.0, 1.0], [200.0, 2.0]]),
+        )
+
+    # Normalisation should result in zero mean and unit variance.
     def test_standardise_features_has_zero_mean_and_unit_variance(self):
         X = np.random.RandomState(0).normal(
             loc=[10.0, -3.0],
