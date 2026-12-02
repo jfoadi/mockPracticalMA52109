@@ -41,6 +41,25 @@ This installs the package in editable mode, making `cluster_maker` available for
 
 Make sure you have activated the intended Python environment before installing the package.
 
+## Running the demos
+From the project root, run any demo with Python:
+
+```bash
+python demo/cluster_plot.py
+python demo/simulated_clustering.py
+python demo/demo_agglomerative.py
+```
+
+Each demo uses its corresponding CSV file in `data/` by default. To use a
+different CSV file, pass its path as the optional first argument, for example:
+
+```bash
+python demo/demo_agglomerative.py path/to/input.csv
+```
+
+Plots and labelled CSV files are saved in `demo_output/`, relative to the
+current working directory.
+
 ## Notes on pyproject.toml and the *.egg-info directory
 This project includes a small file named pyproject.toml.
 You do not need to open or edit it. Its only purpose is to tell Python/pip
