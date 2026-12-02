@@ -58,8 +58,10 @@ def main(args: List[str]) -> None:
         result = run_clustering(
             input_path=input_path,
             feature_cols=feature_cols,
-            algorithm="kmeans",
-            k = min(k, 3),
+            algorithm="kmeans",            
+            # FIX
+            # Adding min would lead to clustering for 3 clusters at most.
+            k = k,
             standardise=True,
             output_path=os.path.join(OUTPUT_DIR, f"{base}_clustered_k{k}.csv"),
             random_state=42,
@@ -86,13 +88,37 @@ def main(args: List[str]) -> None:
     metrics_df.to_csv(metrics_csv, index=False)
 
     # Plot some statistics (no elbow: avoid inertia vs k)
-    if "silhouette_score" in metrics_df.columns:
+    """
+    FIX
+    Key name corrected to silhouette from silhouette_score
+    """
+    if "silhouette" in metrics_df.columns:
         plt.figure()
-        plt.bar(metrics_df["k"], metrics_df["silhouette_score"])
+        # k vs silhouette plot
+        plt.bar(metrics_df["k"], metrics_df["silhouette"])
         plt.xlabel("k")
         plt.ylabel("Silhouette score")
         plt.title("Silhouette score for different k")
+        # Dynamically generating ticks so the step is 1 instead of 0.5.
+        plt.xticks(np.arange(metrics_df["k"].min(), metrics_df["k"].max() + 1))
         stats_path = os.path.join(OUTPUT_DIR, f"{base}_silhouette.png")
+        plt.savefig(stats_path, dpi=150)
+        plt.close()
+
+    """
+    Plotting inertia for better visualisation
+    than just printing in the console.
+    """
+    if "inertia" in metrics_df.columns:
+        # k vs inertia plot
+        plt.figure()
+        plt.bar(metrics_df["k"], metrics_df["inertia"])
+        plt.xlabel("k")
+        plt.ylabel("Inertia score")
+        plt.title("Inertia score for different k")
+        # Dynamically generating ticks so the step is 1 instead of 0.5.
+        plt.xticks(np.arange(metrics_df["k"].min(), metrics_df["k"].max() + 1))
+        stats_path = os.path.join(OUTPUT_DIR, f"{base}_inertia.png")
         plt.savefig(stats_path, dpi=150)
         plt.close()
 
