@@ -13,6 +13,7 @@ import pandas as pd
 
 from .preprocessing import select_features, standardise_features
 from .algorithms import kmeans, sklearn_kmeans
+from .agglomerative import agglomerative_clustering
 from .evaluation import compute_inertia, elbow_curve, silhouette_score_sklearn
 from .plotting_clustered import plot_clusters_2d, plot_elbow
 from .data_exporter import export_to_csv
@@ -28,6 +29,7 @@ def run_clustering(
     random_state: Optional[int] = None,
     compute_elbow: bool = False,
     elbow_k_values: Optional[List[int]] = None,
+    linkage: str = "ward",
 ) -> Dict[str, Any]:
     """
     High-level function to run the full clustering workflow.
@@ -47,7 +49,7 @@ def run_clustering(
         Path to the input CSV file.
     feature_cols : list of str
         Names of feature columns to use.
-    algorithm : {"kmeans", "sklearn_kmeans"}, default "kmeans"
+    algorithm : {"kmeans", "sklearn_kmeans", "agglomerative"}, default "kmeans"
     k : int, default 3
         Number of clusters.
     standardise : bool, default True
@@ -59,6 +61,8 @@ def run_clustering(
     elbow_k_values : list of int or None, default None
         k-values for elbow curve. If None and compute_elbow is True, defaults
         to range 1..(k+5).
+    linkage : {"ward", "complete", "average", "single"}, default "ward"
+        Linkage criterion used when algorithm is "agglomerative".
 
     Returns
     -------
@@ -87,8 +91,13 @@ def run_clustering(
         labels, centroids = kmeans(X, k=k, random_state=random_state)
     elif algorithm == "sklearn_kmeans":
         labels, centroids = sklearn_kmeans(X, k=k, random_state=random_state)
+    elif algorithm == "agglomerative":
+        labels, centroids = agglomerative_clustering(X, k=k, linkage=linkage)
     else:
-        raise ValueError(f"Unknown algorithm '{algorithm}'. Use 'kmeans' or 'sklearn_kmeans'.")
+        raise ValueError(
+            f"Unknown algorithm '{algorithm}'. Use 'kmeans', "
+            "'sklearn_kmeans', or 'agglomerative'."
+        )
 
     # Compute metrics
     inertia = compute_inertia(X, labels, centroids)
@@ -118,12 +127,26 @@ def run_clustering(
         if elbow_k_values is None:
             max_k = max(2, k + 5)
             elbow_k_values = list(range(1, max_k + 1))
-        elbow_inertias = elbow_curve(
-            X,
-            k_values=elbow_k_values,
-            random_state=random_state,
-            use_sklearn=(algorithm == "sklearn_kmeans"),
-        )
+        if algorithm == "agglomerative":
+            elbow_inertias = {}
+            for candidate_k in elbow_k_values:
+                candidate_labels, candidate_centroids = agglomerative_clustering(
+                    X,
+                    k=candidate_k,
+                    linkage=linkage,
+                )
+                elbow_inertias[candidate_k] = compute_inertia(
+                    X,
+                    candidate_labels,
+                    candidate_centroids,
+                )
+        else:
+            elbow_inertias = elbow_curve(
+                X,
+                k_values=elbow_k_values,
+                random_state=random_state,
+                use_sklearn=(algorithm == "sklearn_kmeans"),
+            )
         fig_elbow, _ = plot_elbow(
             elbow_k_values,
             [elbow_inertias[val] for val in elbow_k_values],
