@@ -2,7 +2,7 @@
 ## cluster_maker: simulated data clustering demo
 ##
 ## This script analyses simulated_data.csv with K-means, compares
-## candidate cluster counts, and visualises the best-scoring solution.
+## candidate cluster counts, and visualises the solution with the best silhouette score.
 ###
 
 from __future__ import annotations
