@@ -2,8 +2,7 @@
 ## cluster_maker: agglomerative clustering demo
 ##
 ## This script compares agglomerative linkage options and candidate cluster
-## counts using silhouette scores. PCA is used only to display datasets with
-## more than two features in a 2D plot.
+## counts using silhouette scores.
 ## An optional CSV path can replace the default data/difficult_dataset.csv.
 ###
 
@@ -21,7 +20,6 @@ from cluster_maker import (
     agglomerative_clustering,
     compute_inertia,
     plot_clusters_2d,
-    plot_elbow,
     select_features,
     silhouette_score_sklearn,
     standardise_features,
@@ -56,7 +54,7 @@ def main(input_path: Path = DEFAULT_INPUT_PATH) -> None:
     X = standardise_features(points)
 
     # Keep k below the sample count so every silhouette score is defined.
-    candidate_ks = list(range(2, min(8, X.shape[0] - 1) + 1))
+    candidate_ks = list(range(2, min(10, X.shape[0] - 1) + 1))
     linkage_options = ("ward", "complete", "average", "single")
     silhouette_scores = {}
     inertias = {}
@@ -108,7 +106,7 @@ def main(input_path: Path = DEFAULT_INPUT_PATH) -> None:
     else:
         plot_X = None
 
-    # Save the best-scoring cluster view and inertia curve for each linkage.
+    # Save the best-scoring cluster view for each linkage.
     for linkage in linkage_options:
         chosen_k = chosen_ks[linkage]
         labels, centroids = candidate_results[linkage][chosen_k]
@@ -150,16 +148,28 @@ def main(input_path: Path = DEFAULT_INPUT_PATH) -> None:
         )
         plt.close(cluster_fig)
 
-        elbow_fig, _ = plot_elbow(
+    elbow_fig, elbow_ax = plt.subplots(figsize=(8, 5))
+    for linkage in linkage_options:
+        elbow_ax.plot(
             list(inertias[linkage]),
             list(inertias[linkage].values()),
-            title=f"{linkage.title()} linkage inertia",
+            marker="o",
+            label=linkage.title(),
         )
-        elbow_fig.savefig(
-            OUTPUT_DIR / f"{base}_agglomerative_{linkage}_elbow.png",
-            dpi=150,
-        )
-        plt.close(elbow_fig)
+    elbow_ax.set(
+        xlabel="Number of clusters (k)",
+        ylabel="Inertia",
+        title="Inertia comparison by linkage",
+        xticks=list(inertias[linkage_options[0]]),
+    )
+    elbow_ax.grid(alpha=0.25)
+    elbow_ax.legend(title="Linkage")
+    elbow_fig.tight_layout()
+    elbow_fig.savefig(
+        OUTPUT_DIR / f"{base}_agglomerative_elbow_comparison.png",
+        dpi=150,
+    )
+    plt.close(elbow_fig)
 
     # Compare the silhouette profile for each linkage in one figure.
     silhouette_fig, silhouette_ax = plt.subplots(figsize=(8, 5))
