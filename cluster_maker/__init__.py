@@ -31,6 +31,7 @@ from .algorithms import (
     assign_clusters,
     update_centroids,
 )
+from .agglomerative import agglomerative_clustering
 
 # --- Evaluation ---
 from .evaluation import (
@@ -40,10 +41,16 @@ from .evaluation import (
 )
 
 # --- Plotting ---
-from .plotting_clustered import plot_clusters_2d, plot_elbow
+from .plotting_clustered import (
+    plot_clusters_2d,
+    plot_elbow,
+    plot_silhouette_scores,
+    plot_feature_pairs,
+    save_figure,
+)
 
 # --- High-level interface ---
-from .interface import run_clustering
+from .interface import run_clustering, print_header
 
 
 __all__ = [
@@ -69,6 +76,7 @@ __all__ = [
     "init_centroids",
     "assign_clusters",
     "update_centroids",
+    "agglomerative_clustering",
 
     # Evaluation
     "compute_inertia",
@@ -78,7 +86,11 @@ __all__ = [
     # Plotting
     "plot_clusters_2d",
     "plot_elbow",
+    "plot_silhouette_scores",
+    "plot_feature_pairs",
+    "save_figure",
 
     # High-level orchestration
     "run_clustering",
+    "print_header",
 ]

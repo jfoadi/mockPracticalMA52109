@@ -6,9 +6,11 @@
 
 from __future__ import annotations
 
-from typing import List, Tuple, Optional
+import os
+from typing import Dict, List, Tuple, Optional
 
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
 
 
@@ -96,3 +98,122 @@ def plot_elbow(
     ax.grid(True)
     fig.tight_layout()
     return fig, ax
+
+
+def plot_silhouette_scores(
+    scores: Dict[int, float],
+    best_k: Optional[int] = None,
+    title: str = "Silhouette score by k",
+) -> Tuple[plt.Figure, plt.Axes]:
+    """
+    Bar chart of silhouette score against k.
+
+    Parameters
+    ----------
+    scores : dict
+        Mapping from k to silhouette score.
+    best_k : int or None, default None
+        If given, this bar is highlighted.
+    title : str, default "Silhouette score by k"
+
+    Returns
+    -------
+    fig, ax : matplotlib Figure and Axes
+    """
+    if not scores:
+        raise ValueError("scores must contain at least one k value.")
+
+    k_values = list(scores)
+    colours = ["tab:orange" if k == best_k else "tab:blue" for k in k_values]
+    fig, ax = plt.subplots()
+    ax.bar(k_values, list(scores.values()), color=colours)
+    ax.set_xticks(k_values)
+    ax.set_xlabel("Number of clusters (k)")
+    ax.set_ylabel("Silhouette score")
+    ax.set_title(title)
+    fig.tight_layout()
+    return fig, ax
+
+
+def plot_feature_pairs(
+    data: pd.DataFrame,
+    feature_cols: List[str],
+    labels: Optional[np.ndarray] = None,
+    title: Optional[str] = None,
+) -> Tuple[plt.Figure, np.ndarray]:
+    """
+    Scatter plot of every pair of features, with histograms on the diagonal.
+
+    plot_clusters_2d shows only two features; this shows all of them, so
+    structure in higher-dimensional data can be seen. Points are coloured
+    by cluster if labels are given.
+
+    Parameters
+    ----------
+    data : pandas.DataFrame
+    feature_cols : list of str
+        At least two columns to plot.
+    labels : ndarray of shape (n_samples,) or None
+    title : str or None
+
+    Returns
+    -------
+    fig, axes : matplotlib Figure and 2D array of Axes
+    """
+    if len(feature_cols) < 2:
+        raise ValueError("feature_cols must contain at least two columns.")
+
+    n = len(feature_cols)
+    fig, axes = plt.subplots(n, n, figsize=(2.6 * n, 2.6 * n))
+    for i, ci in enumerate(feature_cols):
+        for j, cj in enumerate(feature_cols):
+            ax = axes[i, j]
+            if i == j:
+                ax.hist(data[ci], bins=30, color="grey")
+            elif labels is None:
+                ax.scatter(data[cj], data[ci], s=6, color="steelblue", alpha=0.4)
+            else:
+                ax.scatter(data[cj], data[ci], s=6, c=labels, cmap="tab10", alpha=0.8)
+            if i == n - 1:
+                ax.set_xlabel(cj)
+            if j == 0:
+                ax.set_ylabel(ci)
+            ax.tick_params(labelsize=7)
+    if title:
+        fig.suptitle(title)
+    fig.tight_layout()
+    return fig, axes
+
+
+def save_figure(
+    fig: plt.Figure,
+    output_dir: str,
+    filename: str,
+    verbose: bool = False,
+) -> str:
+    """
+    Save a figure to output_dir/filename and close it.
+
+    Closing the figure means plots never block or pile up in memory when
+    a script makes many of them. The folder is created if needed.
+
+    Parameters
+    ----------
+    fig : matplotlib Figure
+    output_dir : str
+    filename : str
+    verbose : bool, default False
+        If True, print the name of the saved file.
+
+    Returns
+    -------
+    path : str
+        Where the figure was saved.
+    """
+    os.makedirs(output_dir, exist_ok=True)
+    path = os.path.join(output_dir, filename)
+    fig.savefig(path, dpi=130)
+    plt.close(fig)
+    if verbose:
+        print(f"  saved {filename}")
+    return path

@@ -7,6 +7,16 @@
 ## using k-means for k = 2, 3, 4, 5. The input file is the csv
 ## file 'demo_data.csv' in folder 'data/'.
 ###
+"""
+Run k-means for k = 2, 3, 4, 5 on the first two numeric columns of a CSV.
+
+For each k the labelled data and a cluster plot are saved in demo_output/,
+and the inertia and silhouette score are printed. A table of metrics and a
+bar chart of silhouette score against k are saved at the end.
+
+Usage (from the project root):
+    python demo/cluster_plot.py data/demo_data.csv
+"""
 
 from __future__ import annotations
 
@@ -24,6 +34,7 @@ OUTPUT_DIR = "demo_output"
 
 
 def main(args: List[str]) -> None:
+    """Check the input path, run k-means for each k and save the outputs."""
     if len(args) != 1:
         print("Usage: python cluster_plot.py <input_csv>")
         sys.exit(1)
@@ -59,7 +70,7 @@ def main(args: List[str]) -> None:
             input_path=input_path,
             feature_cols=feature_cols,
             algorithm="kmeans",
-            k = min(k, 3),
+            k=k,  # fixed: was min(k, 3), so k = 4 and 5 were really run with k = 3
             standardise=True,
             output_path=os.path.join(OUTPUT_DIR, f"{base}_clustered_k{k}.csv"),
             random_state=42,
@@ -86,9 +97,11 @@ def main(args: List[str]) -> None:
     metrics_df.to_csv(metrics_csv, index=False)
 
     # Plot some statistics (no elbow: avoid inertia vs k)
-    if "silhouette_score" in metrics_df.columns:
+    # fixed: run_clustering stores the score under "silhouette", not
+    # "silhouette_score", so this plot was being skipped every time
+    if "silhouette" in metrics_df.columns:
         plt.figure()
-        plt.bar(metrics_df["k"], metrics_df["silhouette_score"])
+        plt.bar(metrics_df["k"], metrics_df["silhouette"])
         plt.xlabel("k")
         plt.ylabel("Silhouette score")
         plt.title("Silhouette score for different k")
