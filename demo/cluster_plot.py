@@ -88,7 +88,7 @@ def main(args: List[str]) -> None:
     # Plot some statistics (no elbow: avoid inertia vs k)
     if "silhouette" in metrics_df.columns:
         plt.figure()
-        plt.bar(metrics_df["k"], metrics_df["silhouette_score"])
+        plt.bar(metrics_df["k"], metrics_df["silhouette"])
         plt.xlabel("k")
         plt.ylabel("Silhouette score")
         plt.title("Silhouette score for different k")
