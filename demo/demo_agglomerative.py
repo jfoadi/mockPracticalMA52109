@@ -37,8 +37,8 @@ def main(input_path: Path = DEFAULT_INPUT_PATH) -> None:
 
     data = pd.read_csv(input_path)
     feature_cols = data.select_dtypes(include="number").columns.tolist()
-    if not feature_cols:
-        print("Error: The input CSV must have at least one numeric column.")
+    if len(feature_cols) < 2:
+        print("Error: The input CSV must have at least two numeric columns.")
         raise SystemExit(1)
 
     points = select_features(data, feature_cols).to_numpy(dtype=float)
@@ -97,50 +97,31 @@ def main(input_path: Path = DEFAULT_INPUT_PATH) -> None:
         projection = PCA(n_components=2)
         plot_X = projection.fit_transform(X)
         axis_labels = ("Principal component 1", "Principal component 2")
-    elif X.shape[1] == 2:
+    else:
         plot_X = X
         axis_labels = (
             f"{feature_cols[0]} (standardized)",
             f"{feature_cols[1]} (standardized)",
         )
-    else:
-        plot_X = None
 
     # Save the best-scoring cluster view for each linkage.
     for linkage in linkage_options:
         chosen_k = chosen_ks[linkage]
         labels, centroids = candidate_results[linkage][chosen_k]
 
-        if X.shape[1] == 1:
-            cluster_fig, cluster_ax = plt.subplots(figsize=(8, 5))
-            scatter = cluster_ax.scatter(
-                np.arange(X.shape[0]),
-                X[:, 0],
-                c=labels,
-                cmap="tab10",
-                s=20,
-                alpha=0.8,
-            )
-            cluster_ax.set(
-                xlabel="Sample index",
-                ylabel=f"{feature_cols[0]} (standardized)",
-                title=f"{linkage.title()} linkage (k={chosen_k})",
-            )
-            cluster_fig.colorbar(scatter, ax=cluster_ax, label="Cluster label")
-        else:
-            plot_centroids = (
-                projection.transform(centroids)
-                if X.shape[1] > 2
-                else centroids
-            )
-            cluster_fig, cluster_ax = plot_clusters_2d(
-                plot_X,
-                labels,
-                centroids=plot_centroids,
-                title=f"{linkage.title()} linkage (k={chosen_k})",
-            )
-            cluster_ax.set_xlabel(axis_labels[0])
-            cluster_ax.set_ylabel(axis_labels[1])
+        plot_centroids = (
+            projection.transform(centroids)
+            if X.shape[1] > 2
+            else centroids
+        )
+        cluster_fig, cluster_ax = plot_clusters_2d(
+            plot_X,
+            labels,
+            centroids=plot_centroids,
+            title=f"{linkage.title()} linkage (k={chosen_k})",
+        )
+        cluster_ax.set_xlabel(axis_labels[0])
+        cluster_ax.set_ylabel(axis_labels[1])
 
         cluster_fig.savefig(
             OUTPUT_DIR / f"{base}_agglomerative_{linkage}_clusters.png",
