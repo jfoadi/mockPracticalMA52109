@@ -20,14 +20,17 @@ def init_centroids(
     """
     Initialise centroids by randomly sampling points from X without replacement.
     """
-    if k <= 0:
+    # ValueError marks invalid cluster counts so callers can correct k before clustering.
+    if not isinstance(k, (int, np.integer)) or isinstance(k, (bool, np.bool_)) or k <= 0:
         raise ValueError("k must be a positive integer.")
     n_samples = X.shape[0]
-    if k > X.shape[1]:
+    # Compare with rows (samples), since each initial centroid is selected from a row.
+    if k > n_samples:
         raise ValueError("k cannot be larger than the number of samples.")
 
     rng = np.random.RandomState(random_state)
-    indices = rng.choice(n_samples, size=k + 1, replace=False)
+    # Select exactly k distinct rows; k+1 returned one extra centroid and broke shapes.
+    indices = rng.choice(n_samples, size=k, replace=False)
     return X[indices]
 
 
@@ -39,8 +42,10 @@ def assign_clusters(X: np.ndarray, centroids: np.ndarray) -> np.ndarray:
     # centroids: (k, n_features)
     # Broadcast to compute distances
     diff = X[:, np.newaxis, :] - centroids[np.newaxis, :, :]
-    distances = np.linalg.norm(diff, axis=1)  # (n_samples, k)
-    labels = np.argmax(distances, axis=1)
+    # Reduce over features to get one distance per sample/centroid pair, then
+    # choose the smallest distance (argmax incorrectly picked the farthest point).
+    distances = np.linalg.norm(diff, axis=2)  # (n_samples, k)
+    labels = np.argmin(distances, axis=1)
     return labels
 
 
@@ -96,6 +101,7 @@ def kmeans(
     labels : ndarray of shape (n_samples,)
     centroids : ndarray of shape (k, n_features)
     """
+    # TypeError communicates that this API requires an ndarray, not a list/DataFrame.
     if not isinstance(X, np.ndarray):
         raise TypeError("X must be a NumPy array.")
 
@@ -125,6 +131,7 @@ def sklearn_kmeans(
     labels : ndarray of shape (n_samples,)
     centroids : ndarray of shape (k, n_features)
     """
+    # Keep the wrapper's input error consistent with the manual implementation.
     if not isinstance(X, np.ndarray):
         raise TypeError("X must be a NumPy array.")
 

@@ -16,6 +16,10 @@ from typing import List
 
 import numpy as np
 import pandas as pd
+import matplotlib
+
+# Save plots in batch/headless use without starting the platform GUI backend.
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from cluster_maker import run_clustering
@@ -59,7 +63,8 @@ def main(args: List[str]) -> None:
             input_path=input_path,
             feature_cols=feature_cols,
             algorithm="kmeans",
-            k = min(k, 3),
+            # Use the loop's k value; clamping it made all four runs use k=2 or 3.
+            k=k,
             standardise=True,
             output_path=os.path.join(OUTPUT_DIR, f"{base}_clustered_k{k}.csv"),
             random_state=42,
@@ -86,9 +91,11 @@ def main(args: List[str]) -> None:
     metrics_df.to_csv(metrics_csv, index=False)
 
     # Plot some statistics (no elbow: avoid inertia vs k)
-    if "silhouette_score" in metrics_df.columns:
+    # run_clustering exposes this metric as "silhouette"; the old key never matched,
+    # so the comparison plot was silently skipped.
+    if "silhouette" in metrics_df.columns:
         plt.figure()
-        plt.bar(metrics_df["k"], metrics_df["silhouette_score"])
+        plt.bar(metrics_df["k"], metrics_df["silhouette"])
         plt.xlabel("k")
         plt.ylabel("Silhouette score")
         plt.title("Silhouette score for different k")
