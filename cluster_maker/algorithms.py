@@ -19,28 +19,73 @@ def init_centroids(
 ) -> np.ndarray:
     """
     Initialise centroids by randomly sampling points from X without replacement.
+    
+    Parameters
+    ----------
+    X : ndarray of shape (n_samples, n_features)
+        Input dataset.
+    k : int
+        Number of clusters.
+    random_state : int or None, default None
+        Seed for the random number generator.
+
+    Returns
+    -------
+    centroids : ndarray of shape (k, n_features)
+        Initialised centroid coordinates.
     """
+
     if k <= 0:
         raise ValueError("k must be a positive integer.")
     n_samples = X.shape[0]
-    if k > X.shape[1]:
+    """
+    FIX
+    n_samples should be used (or X.shape[0]) as this gives
+    the number of rows (samples) in the dataset.
+    """
+    if k > X.shape[0]:
         raise ValueError("k cannot be larger than the number of samples.")
 
     rng = np.random.RandomState(random_state)
-    indices = rng.choice(n_samples, size=k + 1, replace=False)
+    """
+    FIX
+    k should be used as sizenot k + 1 since does not use 0 indexing.
+    """
+    indices = rng.choice(n_samples, size=k, replace=False)
     return X[indices]
 
 
 def assign_clusters(X: np.ndarray, centroids: np.ndarray) -> np.ndarray:
     """
-    Assign each sample to the nearest centroid (Euclidean distance).
+    Assign each sample to the nearest centroid (Euclidean distance)..
+
+    Parameters
+    ----------
+    X : ndarray of shape (n_samples, n_features)
+        Input dataset.
+    centroids : ndarray of shape (k, n_features)
+        Current centroid coordinates.
+
+    Returns
+    -------
+    labels : ndarray of shape (n_samples,)
+        Index of the closest centroid for each sample.
     """
+
     # X: (n_samples, n_features)
     # centroids: (k, n_features)
     # Broadcast to compute distances
     diff = X[:, np.newaxis, :] - centroids[np.newaxis, :, :]
-    distances = np.linalg.norm(diff, axis=1)  # (n_samples, k)
-    labels = np.argmax(distances, axis=1)
+    """
+    FIX
+    The last axis (2 in this case)
+    """
+    distances = np.linalg.norm(diff, axis=2)  # (n_samples, k)
+    """
+    FIX
+    The shortest distacnce (argmin) gives the correct centroid.
+    """
+    labels = np.argmin(distances, axis=1)
     return labels
 
 
@@ -53,18 +98,38 @@ def update_centroids(
     """
     Update centroids by taking the mean of points in each cluster.
     If a cluster becomes empty, re-initialise its centroid randomly from X.
+
+    Parameters
+    ----------
+    X : ndarray of shape (n_samples, n_features)
+        Input dataset.
+    labels : ndarray of shape (n_samples)
+        Cluster index assigned to each sample.
+    k : int
+        Number of clusters.
+    random_state : int or None, default None
+        Seed for the random number generator used when re-initialising empty clusters.
+
+    Returns
+    -------
+    new_centroids : ndarray of shape (k, n_features)
+        Updated centroid coordinates.
     """
+
     n_features = X.shape[1]
+    # k x n zero array
     new_centroids = np.zeros((k, n_features), dtype=float)
     rng = np.random.RandomState(random_state)
 
     for cluster_id in range(k):
+        # Boolean mask of cluster ID for each row.
         mask = labels == cluster_id
         if not np.any(mask):
-            # Empty cluster: re-initialise randomly
+            # Empty cluster: re-initialise randomly.
             idx = rng.randint(0, X.shape[0])
             new_centroids[cluster_id] = X[idx]
         else:
+            # Mean of each feature in a single row.
             new_centroids[cluster_id] = X[mask].mean(axis=0)
 
     return new_centroids
@@ -120,11 +185,23 @@ def sklearn_kmeans(
     """
     Thin wrapper around scikit-learn's KMeans.
 
+    Parameters
+    ----------
+    X : ndarray of shape (n_samples, n_features)
+        Input dataset.
+    k : int
+        Number of clusters.
+    random_state : int or None, default None
+        Seed for centroid initialisation.
+
     Returns
     -------
     labels : ndarray of shape (n_samples,)
+        Cluster index assigned to each sample.
     centroids : ndarray of shape (k, n_features)
+        Final centroid coordinates.
     """
+
     if not isinstance(X, np.ndarray):
         raise TypeError("X must be a NumPy array.")
 
