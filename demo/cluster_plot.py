@@ -4,7 +4,7 @@
 ## November 2025
 ##
 ## This script produces clustering for a group of points in 2D,
-## using k-means for k = 2, 3, 4, 5. It defaults to data/demo_data.csv
+## using k-means for k = 2, 3, 4, 5.
 ## An optional CSV path can replace the default data/demo_data.csv.
 ###
 
