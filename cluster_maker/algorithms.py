@@ -24,16 +24,13 @@ def init_centroids(
     if k <= 0:
         raise ValueError("k must be a positive integer.")
     n_samples = X.shape[0]
-    # Replaced: checking X.shape[1] compared k with features, not samples.
-    # if k > X.shape[1]:
-    #     raise ValueError("k cannot be larger than the number of samples.")
+    #if k > X.shape[1]:
     if k > n_samples:
         raise ValueError("k cannot be larger than the number of samples.")
 
     # Choose exactly k distinct observations so every seed is a data point.
     rng = np.random.RandomState(random_state)
-    # Replaced: k + 1 returned an extra centroid and could fail when k == n_samples.
-    # indices = rng.choice(n_samples, size=k + 1, replace=False)
+    #indices = rng.choice(n_samples, size=k + 1, replace=False)
     indices = rng.choice(n_samples, size=k, replace=False)
     return X[indices]
 
@@ -44,13 +41,11 @@ def assign_clusters(X: np.ndarray, centroids: np.ndarray) -> np.ndarray:
     """
     # X: (n_samples, n_features)
     # centroids: (k, n_features)
-    # Broadcast to compute each sample's distance to every centroid.
+    # Broadcast to compute distances.
     diff = X[:, np.newaxis, :] - centroids[np.newaxis, :, :]
-    # Replaced: axis=1 reduced across centroids instead of feature coordinates.
-    # distances = np.linalg.norm(diff, axis=1)
+    #distances = np.linalg.norm(diff, axis=1) 
     distances = np.linalg.norm(diff, axis=2)  # (n_samples, k)
     # A cluster is represented by its nearest centroid, not its farthest one.
-    # Replaced: argmax selected the farthest centroid.
     # labels = np.argmax(distances, axis=1)
     labels = np.argmin(distances, axis=1)
     return labels
