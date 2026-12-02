@@ -123,8 +123,16 @@ def main(input_path: Path = DEFAULT_INPUT_PATH) -> None:
 
     # Show the selected labels for every pair of input features.
     feature_pairs = list(combinations(feature_cols, 2))
-    pair_fig, pair_axes = plt.subplots(2, 3, figsize=(14, 9))
-    for ax, (feature_x, feature_y) in zip(pair_axes.flat, feature_pairs):
+    n_columns = min(3, len(feature_pairs))
+    n_rows = (len(feature_pairs) + n_columns - 1) // n_columns
+    pair_fig, pair_axes = plt.subplots(
+        n_rows,
+        n_columns,
+        figsize=(5 * n_columns, 4 * n_rows),
+        squeeze=False,
+    )
+    axes = pair_axes.ravel()
+    for ax, (feature_x, feature_y) in zip(axes, feature_pairs):
         points = ax.scatter(
             data[feature_x],
             data[feature_y],
@@ -135,9 +143,11 @@ def main(input_path: Path = DEFAULT_INPUT_PATH) -> None:
         )
         ax.set(xlabel=feature_x, ylabel=feature_y)
         ax.grid(alpha=0.2)
+    for ax in axes[len(feature_pairs):]:
+        pair_fig.delaxes(ax)
     pair_fig.colorbar(
         points,
-        ax=pair_axes.ravel().tolist(),
+        ax=axes[:len(feature_pairs)].tolist(),
         ticks=range(chosen_k),
         label="Cluster label",
     )

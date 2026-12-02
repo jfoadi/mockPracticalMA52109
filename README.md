@@ -41,6 +41,16 @@ This installs the package in editable mode, making `cluster_maker` available for
 
 Make sure you have activated the intended Python environment before installing the package.
 
+## Running the tests
+From the project root, run the tests with Python's built-in `unittest` framework:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+This discovers and runs the test files in the `tests/` directory and displays
+the results.
+
 ## Running the demos
 From the project root, run any demo with Python:
 
