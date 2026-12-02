@@ -8,4 +8,4 @@ The script takes a CSV file path as its command-line argument, selects the first
 
 ## What the package does
 
-`cluster_maker` provides tools for preparing data and exploring clustering. `preprocessing.py` select and standardise features in the data. `algorithms.py` implements manual and scikit-learn K-means algorithms. `evaluations.py` contains functions calculate metrics such as inertia and silhouette score. `plotting.py` has functions to visualise clusters and elbow curves. The high-level `run_clustering` interface brings these together, with additional utilities for generating, analysing, and exporting data.
+`cluster_maker` provides tools for preparing data and exploring clustering. `preprocessing.py` select and standardise features in the data. `algorithms.py` implements manual and scikit-learn K-means algorithms. `evaluation.py` contains functions calculate metrics such as inertia and silhouette score. `plotting_clustered.py` has functions to visualise clusters and elbow curves. The high-level `run_clustering` interface brings these together, with additional utilities for generating, analysing, and exporting data.
