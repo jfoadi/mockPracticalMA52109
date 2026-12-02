@@ -3,8 +3,8 @@
 ##
 ## This script compares agglomerative linkage options and candidate cluster
 ## counts using silhouette scores.
-## Single linkage can chain nearby points across rings, merging them; the
-## silhouette-optimal cluster count also need not match the number of rings.
+## In the case of difficult_dataset.csv, single linkage chains nearby points
+## across rings, merging them.
 ## An optional CSV path can replace the default data/difficult_dataset.csv.
 ###
 
