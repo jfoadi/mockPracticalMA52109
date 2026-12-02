@@ -3,10 +3,12 @@
 ##
 ## This script analyses simulated_data.csv with K-means, compares
 ## candidate cluster counts, and visualises the solution with the best silhouette score.
+## An optional CSV path can replace the default data/simulated_data.csv.
 ###
 
 from __future__ import annotations
 
+import argparse
 from itertools import combinations
 from pathlib import Path
 
@@ -22,19 +24,25 @@ from cluster_maker import (
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DATA_PATH = PROJECT_ROOT / "data" / "simulated_data.csv"
-OUTPUT_DIR = PROJECT_ROOT / "demo_output"
+DEFAULT_INPUT_PATH = PROJECT_ROOT / "data" / "simulated_data.csv"
+OUTPUT_DIR = Path("demo_output")
 RANDOM_STATE = 42
 
 
-def main() -> None:
+def main(input_path: Path = DEFAULT_INPUT_PATH) -> None:
+    if not input_path.is_file():
+        print(f"Error: file not found: {input_path}")
+        raise SystemExit(1)
+
     OUTPUT_DIR.mkdir(exist_ok=True)
 
     # Load and standardise the numeric features for clustering.
-    data = pd.read_csv(DATA_PATH)
+    base = input_path.stem
+    data = pd.read_csv(input_path)
     feature_cols = data.select_dtypes(include="number").columns.tolist()
     if len(feature_cols) < 2:
-        raise ValueError("The dataset must contain at least two numeric features.")
+        print("Error: The input CSV must have at least two numeric columns.")
+        raise SystemExit(1)
 
     features = select_features(data, feature_cols)
     X = standardise_features(features.to_numpy(dtype=float))
@@ -49,12 +57,12 @@ def main() -> None:
 
     # Fit the selected solution and save the package's cluster and elbow plots.
     result = run_clustering(
-        input_path=str(DATA_PATH),
+        input_path=str(input_path),
         feature_cols=feature_cols,
         algorithm="sklearn_kmeans",
         k=chosen_k,
         standardise=True,
-        output_path=str(OUTPUT_DIR / "simulated_data_clustered.csv"),
+        output_path=str(OUTPUT_DIR / f"{base}_clustered.csv"),
         random_state=RANDOM_STATE,
         compute_elbow=True,
         elbow_k_values=list(range(1, 11)),
@@ -68,7 +76,7 @@ def main() -> None:
     cluster_ax = result["fig_cluster"].axes[0]
     cluster_ax.set_title(f"K-means clustering with k={chosen_k}")
     result["fig_cluster"].savefig(
-        OUTPUT_DIR / "simulated_data_clusters_first_two_features.png",
+        OUTPUT_DIR / f"{base}_clusters_first_two_features.png",
         dpi=150,
     )
     plt.close(result["fig_cluster"])
@@ -82,7 +90,7 @@ def main() -> None:
     elbow_ax.set_title(f"Elbow curve: inertia gains taper after k={chosen_k}")
     elbow_ax.legend()
     result["fig_elbow"].savefig(
-        OUTPUT_DIR / "simulated_data_elbow.png",
+        OUTPUT_DIR / f"{base}_elbow.png",
         dpi=150,
     )
     plt.close(result["fig_elbow"])
@@ -108,7 +116,7 @@ def main() -> None:
     silhouette_ax.grid(axis="y", alpha=0.25)
     silhouette_fig.tight_layout()
     silhouette_fig.savefig(
-        OUTPUT_DIR / "simulated_data_silhouette_comparison.png",
+        OUTPUT_DIR / f"{base}_silhouette_comparison.png",
         dpi=150,
     )
     plt.close(silhouette_fig)
@@ -134,7 +142,7 @@ def main() -> None:
         label="Cluster label",
     )
     pair_fig.suptitle(f"k={chosen_k} cluster assignments across all feature pairs")
-    pair_fig.savefig(OUTPUT_DIR / "simulated_data_feature_pairs.png", dpi=150)
+    pair_fig.savefig(OUTPUT_DIR / f"{base}_feature_pairs.png", dpi=150)
     plt.close(pair_fig)
 
     print(f"k={chosen_k} is selected because it has the highest tested silhouette score:")
@@ -160,4 +168,12 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Cluster a simulated dataset with K-means.")
+    parser.add_argument(
+        "input_csv",
+        nargs="?",
+        type=Path,
+        default=DEFAULT_INPUT_PATH,
+        help="input CSV path (default: data/simulated_data.csv)",
+    )
+    main(parser.parse_args().input_csv)

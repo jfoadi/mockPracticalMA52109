@@ -4,10 +4,12 @@
 ## This script analyses the concentric structure in difficult_dataset.csv.
 ## It clusters points by their distance from the origin and compares
 ## candidate cluster counts using silhouette scores.
+## An optional CSV path can replace the default data/difficult_dataset.csv.
 ###
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -25,17 +27,22 @@ from cluster_maker import (
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DATA_PATH = PROJECT_ROOT / "data" / "difficult_dataset.csv"
-OUTPUT_DIR = PROJECT_ROOT / "demo_output"
+DEFAULT_INPUT_PATH = PROJECT_ROOT / "data" / "difficult_dataset.csv"
+OUTPUT_DIR = Path("demo_output")
 
 
-def main() -> None:
+def main(input_path: Path = DEFAULT_INPUT_PATH) -> None:
+    if not input_path.is_file():
+        print(f"Error: file not found: {input_path}")
+        raise SystemExit(1)
+
     OUTPUT_DIR.mkdir(exist_ok=True)
-
-    data = pd.read_csv(DATA_PATH)
+    base = input_path.stem
+    data = pd.read_csv(input_path)
     feature_cols = data.select_dtypes(include="number").columns.tolist()
     if len(feature_cols) < 2:
-        raise ValueError("The dataset must contain at least two numeric features.")
+        print("Error: The input CSV must have at least two numeric columns.")
+        raise SystemExit(1)
 
     # Concentric rings separate by radius, so represent each point by its distance from the origin.
     points = select_features(data, feature_cols[:2]).to_numpy(dtype=float)
@@ -62,7 +69,7 @@ def main() -> None:
     labelled_data = data.copy()
     labelled_data["radius"] = radii[:, 0]
     labelled_data["cluster"] = labels
-    labelled_data.to_csv(OUTPUT_DIR / "difficult_dataset_clustered.csv", index=False)
+    labelled_data.to_csv(OUTPUT_DIR / f"{base}_clustered.csv", index=False)
 
     cluster_fig, _ = plot_clusters_2d(
         points,
@@ -70,7 +77,7 @@ def main() -> None:
         title=f"Agglomerative clustering by radius (k={chosen_k})",
     )
     cluster_fig.savefig(
-        OUTPUT_DIR / "difficult_dataset_agglomerative_clusters.png",
+        OUTPUT_DIR / f"{base}_agglomerative_clusters.png",
         dpi=150,
     )
     plt.close(cluster_fig)
@@ -94,7 +101,7 @@ def main() -> None:
     radial_ax.grid(axis="x", alpha=0.25)
     radial_fig.tight_layout()
     radial_fig.savefig(
-        OUTPUT_DIR / "difficult_dataset_radial_clusters.png",
+        OUTPUT_DIR / f"{base}_radial_clusters.png",
         dpi=150,
     )
     plt.close(radial_fig)
@@ -118,7 +125,7 @@ def main() -> None:
     silhouette_ax.grid(axis="y", alpha=0.25)
     silhouette_fig.tight_layout()
     silhouette_fig.savefig(
-        OUTPUT_DIR / "difficult_dataset_silhouette_comparison.png",
+        OUTPUT_DIR / f"{base}_silhouette_comparison.png",
         dpi=150,
     )
     plt.close(silhouette_fig)
@@ -129,7 +136,7 @@ def main() -> None:
         title="Agglomerative radial-feature inertia",
     )
     elbow_fig.savefig(
-        OUTPUT_DIR / "difficult_dataset_agglomerative_elbow.png",
+        OUTPUT_DIR / f"{base}_agglomerative_elbow.png",
         dpi=150,
     )
     plt.close(elbow_fig)
@@ -147,4 +154,12 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Cluster concentric data hierarchically.")
+    parser.add_argument(
+        "input_csv",
+        nargs="?",
+        type=Path,
+        default=DEFAULT_INPUT_PATH,
+        help="input CSV path (default: data/difficult_dataset.csv)",
+    )
+    main(parser.parse_args().input_csv)
