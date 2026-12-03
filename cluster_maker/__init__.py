@@ -32,6 +32,9 @@ from .algorithms import (
     update_centroids,
 )
 
+# --- Agglomerative clustering ---
+from .agglomerative import agglomerative_clustering
+
 # --- Evaluation ---
 from .evaluation import (
     compute_inertia,
